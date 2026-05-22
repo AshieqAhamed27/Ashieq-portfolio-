@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ashieq Ahamed — SaaS Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#060609;--bg1:#0b0b12;--bg2:#0f0f18;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --gold:#e8c46a;--gold2:#f5d98a;--teal:#00d4aa;--rust:#ff6b4a;
+  --white:#f0ede8;--muted:rgba(240,237,232,0.5);--dim:rgba(240,237,232,0.32);
+  --fi:Inter,system-ui,sans-serif;
+  --fd:'Playfair Display',Georgia,serif;
+  --fm:'JetBrains Mono',monospace;
+  --max:1200px;--px:clamp(1.25rem,5vw,5rem);
+}
+body{background:var(--bg);color:var(--white);font-family:var(--fi);line-height:1.6;overflow-x:hidden;cursor:none}
+a{color:inherit;text-decoration:none}
+
+/* CURSOR */
+#cur,#cur2{position:fixed;pointer-events:none;border-radius:50%;z-index:9999;transform:translate(-50%,-50%);top:0;left:0}
+#cur{width:8px;height:8px;background:var(--gold);transition:width .15s,height .15s}
+#cur2{width:36px;height:36px;border:1px solid rgba(232,196,106,.45);transition:width .3s cubic-bezier(.23,1,.32,1),height .3s,border-color .2s}
+body:has(a:hover) #cur{width:5px;height:5px}
+body:has(a:hover) #cur2{width:60px;height:60px;border-color:rgba(232,196,106,.75)}
+
+/* CANVAS */
+#bg-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.3}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;transition:opacity .5s,visibility .5s}
+#loader.out{opacity:0;visibility:hidden}
+.ld-name{font-family:var(--fm);font-size:.75rem;letter-spacing:.35em;text-transform:uppercase;color:var(--gold)}
+.ld-track{width:180px;height:1px;background:rgba(255,255,255,.08);overflow:hidden}
+.ld-fill{height:100%;background:var(--gold);width:0;transition:width .04s linear}
+.ld-pct{font-family:var(--fm);font-size:.65rem;color:var(--muted);letter-spacing:.12em}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:900;display:flex;align-items:center;justify-content:space-between;padding:1.5rem var(--px);transition:background .35s,padding .35s,border-color .35s;border-bottom:1px solid transparent}
+nav.stuck{background:rgba(6,6,9,.92);backdrop-filter:blur(18px);padding:1rem var(--px);border-bottom-color:var(--border)}
+.n-logo{font-family:var(--fi);font-weight:700;font-size:1.05rem;letter-spacing:.02em;color:var(--white)}
+.n-logo em{font-style:normal;color:var(--gold)}
+.n-links{display:flex;align-items:center;gap:2rem;list-style:none}
+.n-links a{font-size:.72rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);position:relative;transition:color .2s}
+.n-links a::after{content:'';position:absolute;bottom:-2px;left:0;width:0;height:1px;background:var(--gold);transition:width .25s cubic-bezier(.23,1,.32,1)}
+.n-links a:hover{color:var(--gold)}
+.n-links a:hover::after{width:100%}
+.n-btn{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.6rem 1.4rem;border:1px solid rgba(232,196,106,.4);color:var(--gold);position:relative;overflow:hidden;transition:color .25s}
+.n-btn::before{content:'';position:absolute;inset:0;background:var(--gold);transform:translateY(101%);transition:transform .28s cubic-bezier(.23,1,.32,1)}
+.n-btn:hover{color:var(--bg)}
+.n-btn:hover::before{transform:translateY(0)}
+.n-btn span{position:relative;z-index:1}
+.n-ham{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;background:none;border:none}
+.n-ham span{display:block;width:22px;height:1.5px;background:var(--white);transition:transform .3s,opacity .3s}
+.n-ham.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.n-ham.open span:nth-child(2){opacity:0}
+.n-ham.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.n-mob{display:none;position:fixed;inset:0;background:var(--bg1);z-index:899;flex-direction:column;align-items:center;justify-content:center;gap:2rem;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.n-mob.open{opacity:1;visibility:visible}
+.n-mob a{font-size:2rem;font-family:var(--fd);font-weight:700;color:var(--white);transition:color .2s}
+.n-mob a:hover{color:var(--gold)}
+
+/* HERO */
+#hero{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(5rem + 80px) var(--px) 5rem;position:relative;z-index:1}
+.h-eye{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem;opacity:0;animation:fadein .6s 1.5s forwards}
+.h-pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 2.5s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,212,170,.5)}60%{box-shadow:0 0 0 7px rgba(0,212,170,0)}}
+.h-eye-txt{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:500}
+.h-title{font-family:var(--fi);font-weight:700;font-size:clamp(3rem,9.5vw,8.5rem);line-height:.92;letter-spacing:-.03em;margin-bottom:2.5rem}
+.h-title em{font-family:var(--fd);font-style:italic;font-weight:400;color:var(--gold)}
+.hl{overflow:hidden;display:block}
+.hl-i{display:block;transform:translateY(110%);animation:slideup .85s cubic-bezier(.23,1,.32,1) forwards}
+.hl:nth-child(1) .hl-i{animation-delay:1.55s}
+.hl:nth-child(2) .hl-i{animation-delay:1.7s}
+.hl:nth-child(3) .hl-i{animation-delay:1.85s}
+@keyframes slideup{to{transform:translateY(0)}}
+@keyframes fadein{to{opacity:1}}
+.h-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;flex-wrap:wrap;opacity:0;animation:fadein .7s 2.1s forwards}
+.h-desc{max-width:400px;font-size:.9rem;color:var(--muted);line-height:1.8;font-weight:300}
+.h-btns{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.btn-p{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.8rem;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:var(--gold);color:var(--bg);position:relative;overflow:hidden;transition:transform .2s}
+.btn-p::after{content:'';position:absolute;inset:0;background:var(--gold2);transform:translateX(-101%);transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.btn-p:hover{transform:translateY(-2px)}
+.btn-p:hover::after{transform:translateX(0)}
+.btn-p span{position:relative;z-index:1}
+.btn-g{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.8rem;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--border2);color:var(--white);transition:border-color .2s,transform .2s}
+.btn-g:hover{border-color:rgba(255,255,255,.3);transform:translateY(-2px)}
+.h-scroll{display:flex;flex-direction:column;align-items:center;gap:.4rem;flex-shrink:0}
+.h-scroll-bar{width:1px;height:50px;background:linear-gradient(to bottom,var(--gold),transparent);animation:sbar 2s ease-in-out infinite}
+@keyframes sbar{0%{transform:scaleY(0);transform-origin:top}49%{transform:scaleY(1);transform-origin:top}50%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.h-scroll-lbl{font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);writing-mode:vertical-rl}
+
+/* MARQUEE */
+.mq{overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:rgba(232,196,106,.025)}
+.mq-track{display:flex;width:max-content;animation:mq 28s linear infinite}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.mq-item{display:flex;align-items:center;gap:.7rem;padding:.9rem 2.5rem;font-size:.65rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,196,106,.5);border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0}
+.mq-dot{color:var(--gold);font-size:.45rem}
+
+/* SECTION */
+.s{padding:6rem var(--px);position:relative;z-index:1}
+.s-inner{max-width:var(--max);margin:0 auto}
+.lrow{display:flex;align-items:center;gap:.9rem;margin-bottom:2.5rem}
+.lnum{font-family:var(--fm);font-size:.58rem;color:var(--gold);letter-spacing:.15em}
+.lbar{width:32px;height:1px;background:var(--gold);opacity:.5}
+.ltxt{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.sh{font-family:var(--fi);font-weight:700;font-size:clamp(2rem,4.5vw,3.8rem);line-height:1.05;letter-spacing:-.025em}
+.sh em{font-family:var(--fd);font-style:italic;font-weight:400;color:var(--gold)}
+.hr{border:none;height:1px;background:linear-gradient(90deg,transparent,rgba(232,196,106,.15),transparent);margin:0}
+
+/* ABOUT */
+#about{background:var(--bg)}
+.ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start;margin-top:3rem}
+.ab-txt p{font-size:.9rem;color:var(--muted);line-height:1.9;font-weight:300;margin-bottom:1rem}
+.ab-txt p strong{color:var(--gold);font-weight:500}
+.ab-tags{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.8rem}
+.ab-tag{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;padding:.35rem .9rem;border:1px solid var(--border);color:var(--muted);transition:border-color .2s,color .2s}
+.ab-tag:hover{border-color:var(--gold);color:var(--gold)}
+.ab-stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border)}
+.st{background:var(--bg);padding:2rem 1.8rem;position:relative;overflow:hidden;transition:background .3s}
+.st::after{content:'';position:absolute;left:0;top:0;width:2px;height:0;background:var(--gold);transition:height .4s cubic-bezier(.23,1,.32,1)}
+.st:hover{background:rgba(232,196,106,.03)}
+.st:hover::after{height:100%}
+.st-n{font-family:var(--fi);font-weight:700;font-size:3rem;color:var(--gold);line-height:1;letter-spacing:-.03em}
+.st-l{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.5rem}
+
+/* PRODUCTS */
+#products{background:var(--bg1)}
+.pr-intro{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:end;margin-bottom:3.5rem}
+.pr-intro p{font-size:.88rem;color:var(--muted);line-height:1.85;font-weight:300}
+.pc{border:1px solid var(--border);margin-bottom:2px;position:relative;overflow:hidden;transition:border-color .35s}
+.pc:hover{border-color:var(--border2)}
+.pc-glow{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none}
+.pc-sg .pc-glow{background:radial-gradient(ellipse at 75% 25%,rgba(0,212,170,.08) 0%,transparent 55%)}
+.pc-cf .pc-glow{background:radial-gradient(ellipse at 75% 25%,rgba(255,107,74,.08) 0%,transparent 55%)}
+.pc:hover .pc-glow{opacity:1}
+.pc-body{padding:3rem;position:relative;z-index:1}
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1.5rem;margin-bottom:2rem;flex-wrap:wrap}
+.pc-eye{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem;font-weight:500}
+.pc-sg .pc-eye{color:var(--teal)}
+.pc-cf .pc-eye{color:var(--rust)}
+.pc-eye::before{content:'';width:20px;height:1px}
+.pc-sg .pc-eye::before{background:var(--teal)}
+.pc-cf .pc-eye::before{background:var(--rust)}
+.pc-name{font-family:var(--fi);font-weight:700;font-size:clamp(2rem,4vw,3.2rem);letter-spacing:-.025em;line-height:1}
+.pc-sg .pc-name{color:var(--teal)}
+.pc-cf .pc-name{color:var(--rust)}
+.pc-sub{font-family:var(--fd);font-style:italic;font-size:1rem;color:var(--muted);margin-top:.5rem}
+.pc-badge{font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;padding:.4rem 1rem;border:1px solid;flex-shrink:0;align-self:flex-start;margin-top:.25rem}
+.pc-sg .pc-badge{color:var(--teal);border-color:rgba(0,212,170,.3);background:rgba(0,212,170,.06)}
+.pc-cf .pc-badge{color:var(--rust);border-color:rgba(255,107,74,.3);background:rgba(255,107,74,.06)}
+.pc-cols{display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;margin-bottom:2rem}
+.pc-prob{border-left:2px solid;padding:1.2rem 1.5rem;background:rgba(0,0,0,.25);margin-bottom:1.2rem}
+.pc-sg .pc-prob{border-color:var(--teal)}
+.pc-cf .pc-prob{border-color:var(--rust)}
+.pc-prob-lbl{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.5rem;font-weight:600}
+.pc-sg .pc-prob-lbl{color:var(--teal)}
+.pc-cf .pc-prob-lbl{color:var(--rust)}
+.pc-prob p{font-size:.82rem;color:var(--muted);line-height:1.8;font-weight:300}
+.pc-desc{font-size:.85rem;color:var(--muted);line-height:1.9;font-weight:300}
+.pc-feat-lbl{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:.8rem}
+.pc-feat{display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.78rem;color:rgba(240,237,232,.6);transition:color .18s,padding-left .18s}
+.pc-feat:last-child{border-bottom:none}
+.pc-feat:hover{padding-left:.4rem}
+.pc-sg .pc-feat:hover{color:var(--teal)}
+.pc-cf .pc-feat:hover{color:var(--rust)}
+.pc-feat-arr{font-size:.65rem;opacity:.45}
+.pc-hr{height:1px;background:var(--border);margin:0 0 2rem}
+.pc-meta{display:flex;flex-wrap:wrap;gap:2rem}
+.pc-ml{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:.6rem}
+.pc-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.pc-chip{font-family:var(--fm);font-size:.6rem;letter-spacing:.04em;padding:.28rem .7rem;background:rgba(255,255,255,.03);border:1px solid var(--border);color:rgba(240,237,232,.4);transition:border-color .18s,color .18s}
+.pc-sg .pc-chip:hover{border-color:rgba(0,212,170,.35);color:var(--teal)}
+.pc-cf .pc-chip:hover{border-color:rgba(255,107,74,.35);color:var(--rust)}
+
+/* SKILLS */
+#skills{background:var(--bg)}
+.sk-wrap{display:grid;grid-template-columns:280px 1fr;gap:4rem;align-items:start;margin-top:3rem}
+.sk-intro p{font-size:.88rem;color:var(--muted);line-height:1.85;font-weight:300;margin-top:1.2rem}
+.sk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border)}
+.sk-cell{background:var(--bg);padding:1.8rem 1rem;text-align:center;transition:background .25s;cursor:default}
+.sk-cell:hover{background:rgba(232,196,106,.04)}
+.sk-cell:hover .sk-ico{transform:translateY(-4px) scale(1.12)}
+.sk-ico{font-size:1.6rem;display:block;margin-bottom:.6rem;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.sk-nm{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-family:var(--fm)}
+
+/* CONTACT */
+#contact{background:var(--bg1);position:relative;overflow:hidden}
+#contact::before{content:'';position:absolute;right:-150px;bottom:-150px;width:450px;height:450px;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.05) 0%,transparent 70%);pointer-events:none}
+.ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start;margin-top:3rem}
+.ct-left .sh{margin-bottom:1.2rem}
+.ct-left>p{font-size:.88rem;color:var(--muted);line-height:1.85;font-weight:300;margin-bottom:2.2rem}
+.ct-links{display:flex;flex-direction:column;gap:2px}
+.cl{display:flex;align-items:center;gap:1.2rem;padding:1.4rem 1.5rem;background:var(--bg);border:1px solid var(--border);position:relative;overflow:hidden;transition:border-color .25s}
+.cl::before{content:'';position:absolute;left:0;top:0;width:2px;height:0;background:var(--gold);transition:height .3s cubic-bezier(.23,1,.32,1)}
+.cl:hover{border-color:rgba(232,196,106,.25)}
+.cl:hover::before{height:100%}
+.cl:hover .cl-arr{transform:translate(2px,-2px);color:var(--gold)}
+.cl-ico{width:38px;height:38px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;transition:border-color .25s}
+.cl:hover .cl-ico{border-color:rgba(232,196,106,.3)}
+.cl-info{flex:1;min-width:0}
+.cl-plat{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:.2rem}
+.cl-val{font-size:.85rem;color:rgba(240,237,232,.85);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.cl-arr{color:var(--muted);transition:transform .2s,color .2s;font-size:.85rem;flex-shrink:0}
+
+/* FOOTER */
+footer{padding:1.8rem var(--px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;position:relative;z-index:1}
+.f-brand{font-weight:700;font-size:.9rem;color:var(--gold);letter-spacing:.02em}
+.f-copy{font-size:.65rem;color:var(--dim);letter-spacing:.08em}
+.f-top{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:.4rem;transition:color .2s}
+.f-top:hover{color:var(--gold)}
+
+/* REVEAL */
+.r{opacity:0;transform:translateY(24px);transition:opacity .75s cubic-bezier(.23,1,.32,1),transform .75s cubic-bezier(.23,1,.32,1)}
+.r.in{opacity:1;transform:translateY(0)}
+.r.d1{transition-delay:.1s}.r.d2{transition-delay:.2s}.r.d3{transition-delay:.3s}.r.d4{transition-delay:.4s}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .ab-grid,.pr-intro,.pc-cols,.ct-grid{grid-template-columns:1fr;gap:2.5rem}
+  .sk-wrap{grid-template-columns:1fr;gap:2.5rem}
+}
+@media(max-width:768px){
+  :root{--px:1.25rem}
+  .n-links,.n-btn{display:none}
+  .n-ham{display:flex}
+  .n-mob{display:flex}
+  #hero{padding-top:calc(4rem + 70px);padding-bottom:3.5rem}
+  .h-title{font-size:clamp(2.6rem,12vw,5rem)}
+  .h-foot{flex-direction:column;align-items:flex-start;gap:1.5rem}
+  .h-scroll{display:none}
+  .h-desc{max-width:100%}
+  .s{padding:4.5rem var(--px)}
+  .ab-grid{grid-template-columns:1fr}
+  .ab-stats{grid-template-columns:1fr 1fr}
+  .pc-body{padding:2rem 1.25rem}
+  .pc-top{gap:1rem}
+  .pc-meta{gap:1.5rem}
+  .sk-grid{grid-template-columns:repeat(3,1fr)}
+  .ct-grid{grid-template-columns:1fr;gap:2.5rem}
+  footer{flex-direction:column;align-items:center;text-align:center}
+  .f-top{display:none}
+}
+@media(max-width:480px){
+  .h-title{font-size:clamp(2.2rem,13vw,3.5rem)}
+  .sk-grid{grid-template-columns:repeat(2,1fr)}
+  .h-btns{flex-direction:column;width:100%}
+  .btn-p,.btn-g{justify-content:center}
+  .ab-stats{grid-template-columns:1fr 1fr}
+}
+@media(hover:none){#cur,#cur2{display:none}body{cursor:auto}}
+</style>
+</head>
+<body>
+
+<div id="cur"></div><div id="cur2"></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-name">Ashieq Ahamed</div>
+  <div class="ld-track"><div class="ld-fill" id="lf"></div></div>
+  <div class="ld-pct" id="lp">0%</div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="n-logo">Ashieq<em>.</em>Ahamed</a>
+  <ul class="n-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#products">Products</a></li>
+    <li><a href="#skills">Stack</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="n-btn"><span>Let's Talk</span></a>
+  <button class="n-ham" id="ham" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="n-mob" id="mob">
+  <a href="#about" class="m-lnk">About</a>
+  <a href="#products" class="m-lnk">Products</a>
+  <a href="#skills" class="m-lnk">Stack</a>
+  <a href="#contact" class="m-lnk">Contact</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="h-eye">
+    <div class="h-pulse"></div>
+    <span class="h-eye-txt">Build SaaS Products using AI</span>
+  </div>
+  <h1 class="h-title">
+    <span class="hl"><span class="hl-i">Building</span></span>
+    <span class="hl"><span class="hl-i"><em>products</em></span></span>
+    <span class="hl"><span class="hl-i">that matter.</span></span>
+  </h1>
+  <div class="h-foot">
+    <p class="h-desc">Chennai-based SaaS builder. I build AI-powered products that solve real business problems — from AI cost governance to freelancer workflow automation.</p>
+    <div class="h-btns">
+      <a href="#products" class="btn-p"><span>Explore Products</span><span>→</span></a>
+      <a href="#contact" class="btn-g">Get In Touch</a>
+    </div>
+    <div class="h-scroll">
+      <div class="h-scroll-bar"></div>
+      <span class="h-scroll-lbl">Scroll</span>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="mq">
+  <div class="mq-track">
+    <div class="mq-item"><span class="mq-dot">✦</span>SpendGuard</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>ClientFlow AI</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>React · Node.js · MongoDB</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>AI Governance Platform</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Freelancer OS</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>AI SaaS Builder</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Chennai, India</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Razorpay · Anthropic · OpenAI</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>SpendGuard</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>ClientFlow AI</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>React · Node.js · MongoDB</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>AI Governance Platform</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Freelancer OS</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>AI SaaS Builder</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Chennai, India</div>
+    <div class="mq-item"><span class="mq-dot">✦</span>Razorpay · Anthropic · OpenAI</div>
+  </div>
+</div>
+<hr class="hr"/>
+
+<!-- ABOUT -->
+<section id="about" class="s">
+  <div class="s-inner">
+    <div class="lrow r"><span class="lnum">01</span><span class="lbar"></span><span class="ltxt">About Me</span></div>
+    <div class="ab-grid">
+      <div>
+        <h2 class="sh r">I build things<br/>people <em>pay for.</em></h2>
+        <div class="ab-txt" style="margin-top:1.8rem">
+          <p class="r d1">I'm <strong>Ashieq Ahamed</strong>, a SaaS builder based in Chennai, India. I build AI-powered products that solve real business problems — from AI cost governance to freelancer workflow automation.</p>
+          <p class="r d2">My focus sits at the intersection of <strong>AI, finance, and productivity</strong>. I've independently designed, built, and shipped two production-ready SaaS platforms — each with a full backend, auth system, payment flow, and AI integration baked in from day one.</p>
+          <p class="r d3">I believe in <strong>shipping fast, thinking about impact</strong>, and building tools with a business model from the start — not an afterthought.</p>
+          <div class="ab-tags r d4">
+            <span class="ab-tag">SaaS Builder</span>
+            <span class="ab-tag">AI Integration</span>
+            <span class="ab-tag">Product Thinking</span>
+            <span class="ab-tag">Chennai, India</span>
+          </div>
+        </div>
+      </div>
+      <div class="ab-stats r d2">
+        <div class="st"><div class="st-n" id="c1">0</div><div class="st-l">SaaS Products Shipped</div></div>
+        <div class="st"><div class="st-n">AI</div><div class="st-l">Powered Features</div></div>
+        <div class="st"><div class="st-n">2+</div><div class="st-l">Payment Integrations</div></div>
+        <div class="st"><div class="st-n">1</div><div class="st-l">Builder. Solo. AI-Powered.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="hr"/>
+
+<!-- PRODUCTS -->
+<section id="products" class="s">
+  <div class="s-inner">
+    <div class="lrow r"><span class="lnum">02</span><span class="lbar"></span><span class="ltxt">Products</span></div>
+    <div class="pr-intro">
+      <h2 class="sh r">Two platforms.<br/><em>One mission.</em></h2>
+      <p class="r d2">Both built from scratch — architecture, backend, UI, payments, and AI — by one person. Each solves a distinct, painful problem for a specific audience.</p>
+    </div>
+
+    <!-- SPENDGUARD -->
+    <div class="pc pc-sg r">
+      <div class="pc-glow"></div>
+      <div class="pc-body">
+        <div class="pc-top">
+          <div>
+            <div class="pc-eye">AI Finance &amp; Governance</div>
+            <div class="pc-name">SpendGuard</div>
+            <div class="pc-sub">The control plane for AI cost governance</div>
+          </div>
+          <span class="pc-badge">SaaS Platform</span>
+        </div>
+        <div class="pc-cols">
+          <div>
+            <div class="pc-prob">
+              <div class="pc-prob-lbl">The Problem</div>
+              <p>Companies adopt AI fast but spend becomes chaotic. Teams use expensive models, prompts are bloated, duplicate calls pile up, and no one can prove whether optimization actually saved money.</p>
+            </div>
+            <p class="pc-desc">SpendGuard turns AI usage into a governed cost system. Every workflow gets an owner, budget, customer attribution, approval status, risk level, and verified savings record. A serious AI financial operations platform — not just a dashboard.</p>
+          </div>
+          <div>
+            <div class="pc-feat-lbl">Core Features</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>AI Cost Audit Reports</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Governance Command Center</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>CSV &amp; Billing File Imports</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Waste Detection Engine</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Budget Guardrails &amp; Alerts</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Savings Proof &amp; Validation</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Team Roles &amp; Ownership</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>30-Day AI Action Plans</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Unit Economics Tracking</div>
+          </div>
+        </div>
+        <div class="pc-hr"></div>
+        <div class="pc-meta">
+          <div><div class="pc-ml">Tech Stack</div><div class="pc-chips"><span class="pc-chip">React</span><span class="pc-chip">Vite</span><span class="pc-chip">Node.js</span><span class="pc-chip">Express</span><span class="pc-chip">MongoDB</span><span class="pc-chip">JWT</span><span class="pc-chip">Razorpay</span><span class="pc-chip">OpenAI</span><span class="pc-chip">Anthropic</span></div></div>
+          <div><div class="pc-ml">Integrations</div><div class="pc-chips"><span class="pc-chip">OpenAI Exports</span><span class="pc-chip">AWS Billing</span><span class="pc-chip">Azure AI</span><span class="pc-chip">GCP</span><span class="pc-chip">CSV</span></div></div>
+          <div><div class="pc-ml">For</div><div class="pc-chips"><span class="pc-chip">SaaS Startups</span><span class="pc-chip">Eng Teams</span><span class="pc-chip">Finance</span><span class="pc-chip">Agencies</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTFLOW AI -->
+    <div class="pc pc-cf r">
+      <div class="pc-glow"></div>
+      <div class="pc-body">
+        <div class="pc-top">
+          <div>
+            <div class="pc-eye">Freelancer Business OS</div>
+            <div class="pc-name">ClientFlow AI</div>
+            <div class="pc-sub">From lead to paid — in one organized system</div>
+          </div>
+          <span class="pc-badge">SaaS Platform</span>
+        </div>
+        <div class="pc-cols">
+          <div>
+            <div class="pc-prob">
+              <div class="pc-prob-lbl">The Problem</div>
+              <p>Freelancers lose leads in WhatsApp, delay proposals, miss follow-ups, and manage clients across scattered notes — all while trying to actually do the work they were hired for.</p>
+            </div>
+            <p class="pc-desc">ClientFlow AI is not a marketplace. Unlike Upwork or Fiverr, this gives freelancers a system to manage their own clients, proposals, invoices, and payments — with an AI coach guiding every next move. Own your business, own your clients.</p>
+          </div>
+          <div>
+            <div class="pc-feat-lbl">Core Features</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Lead Pipeline &amp; CRM</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>AI Proposal Writer</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Deal Room &amp; Client Workroom</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Invoice Creation &amp; Public Links</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Payment Tracking &amp; Follow-ups</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Money GPS &amp; Profit Tracker</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>AI Business Coach</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>Business Autopilot</div>
+            <div class="pc-feat"><span class="pc-feat-arr">→</span>DevOps Delivery Workflow</div>
+          </div>
+        </div>
+        <div class="pc-hr"></div>
+        <div class="pc-meta">
+          <div><div class="pc-ml">Tech Stack</div><div class="pc-chips"><span class="pc-chip">React</span><span class="pc-chip">Vite</span><span class="pc-chip">Node.js</span><span class="pc-chip">Express</span><span class="pc-chip">MongoDB</span><span class="pc-chip">Google OAuth</span><span class="pc-chip">GitHub OAuth</span><span class="pc-chip">Razorpay</span><span class="pc-chip">Anthropic</span></div></div>
+          <div><div class="pc-ml">Business Model</div><div class="pc-chips"><span class="pc-chip">Free Pilot</span><span class="pc-chip">Pro Monthly</span><span class="pc-chip">Pro Yearly</span><span class="pc-chip">Founder Access</span></div></div>
+          <div><div class="pc-ml">For</div><div class="pc-chips"><span class="pc-chip">Freelancers</span><span class="pc-chip">Developers</span><span class="pc-chip">Designers</span><span class="pc-chip">Consultants</span><span class="pc-chip">Agencies</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="hr"/>
+
+<!-- SKILLS -->
+<section id="skills" class="s">
+  <div class="s-inner">
+    <div class="lrow r"><span class="lnum">03</span><span class="lbar"></span><span class="ltxt">Tech Stack</span></div>
+    <div class="sk-wrap">
+      <div class="sk-intro">
+        <h2 class="sh r">What I<br/><em>build with.</em></h2>
+        <p class="r d1">Every tool chosen for production-grade reliability. No bloat. From database to deployment, with AI integration at every layer that makes sense.</p>
+      </div>
+      <div class="sk-grid r d2">
+        <div class="sk-cell"><span class="sk-ico">⚛️</span><span class="sk-nm">React</span></div>
+        <div class="sk-cell"><span class="sk-ico">⚡</span><span class="sk-nm">Vite</span></div>
+        <div class="sk-cell"><span class="sk-ico">🎨</span><span class="sk-nm">Tailwind</span></div>
+        <div class="sk-cell"><span class="sk-ico">🟢</span><span class="sk-nm">Node.js</span></div>
+        <div class="sk-cell"><span class="sk-ico">🚂</span><span class="sk-nm">Express</span></div>
+        <div class="sk-cell"><span class="sk-ico">🍃</span><span class="sk-nm">MongoDB</span></div>
+        <div class="sk-cell"><span class="sk-ico">🔐</span><span class="sk-nm">JWT Auth</span></div>
+        <div class="sk-cell"><span class="sk-ico">🤖</span><span class="sk-nm">LLM APIs</span></div>
+        <div class="sk-cell"><span class="sk-ico">💳</span><span class="sk-nm">Razorpay</span></div>
+        <div class="sk-cell"><span class="sk-ico">🐙</span><span class="sk-nm">GitHub</span></div>
+        <div class="sk-cell"><span class="sk-ico">🐧</span><span class="sk-nm">Linux</span></div>
+        <div class="sk-cell"><span class="sk-ico">☁️</span><span class="sk-nm">Cloud Deploy</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="hr"/>
+
+<!-- CONTACT -->
+<section id="contact" class="s">
+  <div class="s-inner">
+    <div class="lrow r"><span class="lnum">04</span><span class="lbar"></span><span class="ltxt">Contact</span></div>
+    <div class="ct-grid">
+      <div class="ct-left">
+        <h2 class="sh r">Let's build<br/><em>something real.</em></h2>
+        <p class="r d1">Open to collaboration, partnerships, freelance work, and honest feedback on my products. Whether you want to try SpendGuard, join ClientFlow, or just have a real conversation — reach out.</p>
+        <a href="#products" class="btn-p r d2"><span>Explore My Work</span><span>→</span></a>
+      </div>
+      <div class="ct-links r d1">
+        <a href="mailto:ashieqahamed4@gmail.com" class="cl">
+          <div class="cl-ico">✉️</div>
+          <div class="cl-info"><span class="cl-plat">Email</span><span class="cl-val">ashieqahamed4@gmail.com</span></div>
+          <span class="cl-arr">↗</span>
+        </a>
+        <a href="https://www.linkedin.com/in/ashieq-ahamed-s-a-1a37332a8/" target="_blank" rel="noopener" class="cl">
+          <div class="cl-ico">💼</div>
+          <div class="cl-info"><span class="cl-plat">LinkedIn</span><span class="cl-val">ashieq-ahamed-s-a</span></div>
+          <span class="cl-arr">↗</span>
+        </a>
+        <a href="https://github.com/AshieqAhamed27" target="_blank" rel="noopener" class="cl">
+          <div class="cl-ico">🐙</div>
+          <div class="cl-info"><span class="cl-plat">GitHub</span><span class="cl-val">AshieqAhamed27</span></div>
+          <span class="cl-arr">↗</span>
+        </a>
+        <a href="https://wa.me/919080963704" target="_blank" rel="noopener" class="cl">
+          <div class="cl-ico">💬</div>
+          <div class="cl-info"><span class="cl-plat">WhatsApp</span><span class="cl-val">+91 90809 63704</span></div>
+          <span class="cl-arr">↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="f-brand">Ashieq Ahamed</div>
+  <div class="f-copy">Chennai, India · SaaS Builder · 2024–2025</div>
+  <a href="#hero" class="f-top">↑ Back to top</a>
+</footer>
+
+<script>
+/* LOADER */
+(()=>{const f=document.getElementById('lf'),p=document.getElementById('lp'),l=document.getElementById('loader');let v=0;const t=setInterval(()=>{v+=Math.random()*14+4;if(v>=100){v=100;clearInterval(t);}f.style.width=v+'%';p.textContent=Math.floor(v)+'%';if(v===100)setTimeout(()=>l.classList.add('out'),350);},70);})();
+
+/* CURSOR */
+const _c=document.getElementById('cur'),_r=document.getElementById('cur2');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function loop(){_c.style.left=mx+'px';_c.style.top=my+'px';rx+=(mx-rx)*.11;ry+=(my-ry)*.11;_r.style.left=rx+'px';_r.style.top=ry+'px';requestAnimationFrame(loop);})();
+
+/* NAV SCROLL */
+const _nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>_nav.classList.toggle('stuck',scrollY>50),{passive:true});
+
+/* HAMBURGER */
+const _ham=document.getElementById('ham'),_mob=document.getElementById('mob');
+_ham.addEventListener('click',()=>{_ham.classList.toggle('open');_mob.classList.toggle('open');document.body.style.overflow=_mob.classList.contains('open')?'hidden':'';});
+document.querySelectorAll('.m-lnk').forEach(a=>a.addEventListener('click',()=>{_ham.classList.remove('open');_mob.classList.remove('open');document.body.style.overflow='';}));
+
+/* PARTICLES */
+(()=>{const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');let W,H,pts=[];const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;};resize();window.addEventListener('resize',resize,{passive:true});const cols=['rgba(232,196,106,','rgba(0,212,170,'];class P{constructor(){this.reset();}reset(){this.x=Math.random()*W;this.y=Math.random()*H;this.vx=(Math.random()-.5)*.25;this.vy=(Math.random()-.5)*.25;this.r=Math.random()*1.4+.3;this.a=Math.random()*.35+.08;this.c=cols[Math.random()<.6?0:1];this.ph=Math.random()*Math.PI*2;}tick(){this.x+=this.vx;this.y+=this.vy;this.ph+=.012;if(this.x<0||this.x>W||this.y<0||this.y>H)this.reset();}draw(){const a=this.a*(.65+.35*Math.sin(this.ph));ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.c+a+')';ctx.fill();}}for(let i=0;i<100;i++)pts.push(new P());function lines(){for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<110){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle='rgba(232,196,106,'+(1-d/110)*.05+')';ctx.lineWidth=.5;ctx.stroke();}}}(function loop(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.tick();p.draw();});lines();requestAnimationFrame(loop);})();})();
+
+/* REVEAL */
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.r').forEach(el=>obs.observe(el));
+
+/* COUNT UP */
+(()=>{const el=document.getElementById('c1');const co=new IntersectionObserver(e=>{if(e[0].isIntersecting){let v=0;const iv=setInterval(()=>{v+=.08;if(v>=2){v=2;clearInterval(iv);}el.textContent=Math.floor(v);},16);co.disconnect();}},{threshold:.5});co.observe(el);})();
+
+/* SCRAMBLE */
+(()=>{const ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%';document.querySelectorAll('.hl-i').forEach((el,i)=>{const orig=el.textContent;setTimeout(()=>{let n=0;const iv=setInterval(()=>{el.textContent=orig.split('').map((c,j)=>{if(c===' ')return ' ';if(j<n)return orig[j];return ch[Math.floor(Math.random()*ch.length)];}).join('');if(n>=orig.length)clearInterval(iv);n+=.45;},28);},1650+i*160);});})();
+</script>
+</body>
+</html>
